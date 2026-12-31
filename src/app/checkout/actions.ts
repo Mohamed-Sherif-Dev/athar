@@ -65,21 +65,33 @@ export async function createServerOrder(
     { auth: { persistSession: false, autoRefreshToken: false } },
   );
 
-  // 1. Load country & currency config
+  // 1. Load country & currency config (separate queries to avoid nested FK errors)
   const { data: country, error: countryErr } = await adminDb
     .from("countries")
-    .select("code, currency_code, vat_rate, currency:currencies(rate_from_sar, decimals)")
+    .select("code, currency_code, vat_rate")
     .eq("code", input.countryCode)
     .eq("is_active", true)
-    .single();
+    .maybeSingle();
 
-  if (countryErr || !country) {
+  if (countryErr) {
+    console.error("[checkout] countries query failed:", countryErr.message);
+    return { ok: false, error: `تعذّر التحقق من بيانات الدولة: ${countryErr.message}` };
+  }
+
+  if (!country) {
     return { ok: false, error: "الدولة المختارة غير متاحة حاليًا." };
   }
 
-  const currencyRow = Array.isArray(country.currency)
-    ? country.currency[0]
-    : country.currency;
+  const { data: currencyRow, error: currencyErr } = await adminDb
+    .from("currencies")
+    .select("rate_from_sar, decimals")
+    .eq("code", country.currency_code)
+    .maybeSingle();
+
+  if (currencyErr) {
+    console.error("[checkout] currencies query failed:", currencyErr.message);
+  }
+
   const rateFromSar = Number(currencyRow?.rate_from_sar ?? 1);
   const decimals = Number(currencyRow?.decimals ?? 2);
   const vatRate = Number(country.vat_rate ?? 0);

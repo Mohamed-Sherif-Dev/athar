@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { MapPin, Package, ShieldCheck, User } from "lucide-react";
+import { getCurrentStaffSession } from "@/lib/auth/require-staff";
 import { createClient } from "@/lib/supabase/server";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 
@@ -64,7 +65,7 @@ export default async function AccountPage() {
     redirect("/auth/login?next=/account");
   }
 
-  const [profileRes, ordersRes, addressesRes, rolesRes] = await Promise.all([
+  const [profileRes, ordersRes, addressesRes, staffSession] = await Promise.all([
     supabase
       .from("profiles")
       .select("full_name, phone")
@@ -83,13 +84,13 @@ export default async function AccountPage() {
       .select("id, label, recipient_name, city, country_code, address_line_1")
       .eq("user_id", user.id)
       .limit(6),
-    supabase.from("user_roles").select("role").eq("user_id", user.id).limit(1),
+    getCurrentStaffSession(),
   ]);
 
   const profile = (profileRes.data ?? null) as ProfileRow | null;
   const orders = (ordersRes.data ?? []) as OrderRow[];
   const addresses = (addressesRes.data ?? []) as AddressRow[];
-  const isStaff = Array.isArray(rolesRes.data) && rolesRes.data.length > 0;
+  const isStaff = staffSession !== null;
 
   const displayName =
     profile?.full_name?.trim() ||

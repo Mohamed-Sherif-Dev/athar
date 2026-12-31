@@ -1,16 +1,10 @@
+import {
+  OrderStatusSelect,
+  type OrderStatus,
+} from "@/components/admin/OrderStatusSelect";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { formatPrice, isCurrencyCode } from "@/lib/currencies";
 import { createClient } from "@/lib/supabase/server";
-
-type OrderStatus =
-  | "pending"
-  | "confirmed"
-  | "processing"
-  | "shipped"
-  | "out_for_delivery"
-  | "delivered"
-  | "cancelled"
-  | "returned";
 
 interface OrderRow {
   readonly id: string;
@@ -75,7 +69,7 @@ export default async function AdminOrdersPage() {
         </div>
       ) : (
         <div className="overflow-x-auto border border-hairline bg-linen">
-          <table className="w-full min-w-[700px] text-right text-sm">
+          <table className="w-full min-w-[820px] text-right text-sm">
             <thead className="border-b border-hairline bg-travertine text-xs text-taupe">
               <tr>
                 <th className="px-4 py-3 font-medium">رقم الطلب</th>
@@ -83,6 +77,7 @@ export default async function AdminOrdersPage() {
                 <th className="px-4 py-3 font-medium">الدولة</th>
                 <th className="px-4 py-3 font-medium">الإجمالي</th>
                 <th className="px-4 py-3 font-medium">الحالة</th>
+                <th className="px-4 py-3 font-medium">تحديث الحالة</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline">
@@ -110,6 +105,12 @@ export default async function AdminOrdersPage() {
                     </td>
                     <td className="px-4 py-3">
                       <Badge variant={meta.variant}>{meta.label}</Badge>
+                    </td>
+                    <td className="px-4 py-3">
+                      <OrderStatusSelect
+                        orderId={order.id}
+                        currentStatus={order.status}
+                      />
                     </td>
                   </tr>
                 );

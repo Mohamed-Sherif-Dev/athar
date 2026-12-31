@@ -1,26 +1,106 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* === Color Palette: Modern Luxury Editorial (ATHAR) === */
+  --color-sand: #f5f1ea;          /* Warm Alabaster Sand — Background Primary */
+  --color-travertine: #ece5d8;    /* Soft Travertine — Surface Alt */
+  --color-linen: #faf7f2;         /* Stone Linen — Surface Elevated */
+
+  --color-olive: #2c352d;         /* Deep Olive Charcoal — Primary */
+  --color-olive-hover: #222923;   /* Deep Olive Hover */
+  --color-teal: #264143;          /* Muted Deep Teal — Secondary */
+  --color-amber: #9e6240;         /* Burnished Amber / Copper — Accent */
+  --color-amber-hover: #875133;   /* Amber Hover */
+
+  --color-umber: #231f1b;         /* Espresso Umber — Text Primary */
+  --color-taupe: #695f55;         /* Warm Taupe — Text Secondary */
+  --color-taupe-light: #8e8377;   /* Muted Metadata Text */
+
+  --color-hairline: #d8cfc2;      /* Sand Hairline — Borders & Dividers */
+  --color-hairline-dark: #bfb4a4; /* Stronger Interactive Border */
+
+  /* Semantic Colors */
+  --color-sage: #4d6b53;          /* Success / In Stock */
+  --color-ochre: #b07d3b;         /* Warning / Low Stock */
+  --color-clay: #9e4738;          /* Error / Out of Stock */
+  --color-slate: #4a5f6b;         /* Info / Neutral Notice */
+
+  /* === Typography (wired via next/font in layout.tsx) === */
+  --font-sans-en: var(--font-inter), system-ui, sans-serif;
+  --font-serif-en: var(--font-cormorant), Georgia, serif;
+  --font-sans-ar: var(--font-ibm-plex-arabic), system-ui, sans-serif;
+  --font-serif-ar: var(--font-amiri), Georgia, serif;
+
+  /* === Border Radius (Editorial Minimal) === */
+  --radius-none: 0px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-pill: 9999px;
+
+  /* === Elevation (Restrained — prefer hairlines over shadows) === */
+  --shadow-subtle: 0 2px 12px -4px rgba(35, 31, 27, 0.06);
+  --shadow-drawer: 0 8px 32px -8px rgba(35, 31, 27, 0.14);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* === Base Document Rules === */
+@layer base {
+  html {
+    background-color: var(--color-sand);
+    color: var(--color-umber);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--color-sand);
+    color: var(--color-umber);
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+
+  /* Language-specific font pairing */
+  html[lang="ar"] body {
+    font-family: var(--font-sans-ar);
+  }
+
+  html[lang="en"] body {
+    font-family: var(--font-sans-en);
+  }
+
+  /* Accessible editorial focus ring */
+  :focus-visible {
+    outline: 2px solid var(--color-amber);
+    outline-offset: 2px;
+  }
+
+  /* Refined text selection */
+  ::selection {
+    background-color: var(--color-olive);
+    color: var(--color-sand);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* === Editorial Utility Classes === */
+.font-editorial-ar {
+  font-family: var(--font-serif-ar);
+}
+
+.font-editorial-en {
+  font-family: var(--font-serif-en);
+}
+
+.tabular-price {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Respect user motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

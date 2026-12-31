@@ -19,7 +19,6 @@ const CARE_LINKS: readonly FooterLink[] = [
   { href: "/track-order", labelAr: "تتبع الطلب" },
   { href: "/account", labelAr: "حساب العميل" },
   { href: "/bag", labelAr: "حقيبة التسوق" },
-  { href: "/admin", labelAr: "لوحة الإدارة" },
 ];
 
 export function SiteFooter() {

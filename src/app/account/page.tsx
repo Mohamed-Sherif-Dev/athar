@@ -19,7 +19,8 @@ interface OrderRow {
   readonly id: string;
   readonly order_number?: string | null;
   readonly status?: string | null;
-  readonly total_amount?: number | string | null;
+  readonly total_in_currency?: number | string | null;
+  readonly total_sar?: number | string | null;
   readonly currency_code?: string | null;
   readonly created_at?: string | null;
 }
@@ -71,7 +72,9 @@ export default async function AccountPage() {
       .maybeSingle(),
     supabase
       .from("orders")
-      .select("id, order_number, status, total_amount, currency_code, created_at")
+      .select(
+        "id, order_number, status, total_in_currency, total_sar, currency_code, created_at",
+      )
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .limit(10),
@@ -156,23 +159,6 @@ export default async function AccountPage() {
                 {profile?.phone || "غير مضاف"}
               </dd>
             </div>
-            <div>
-              <dt className="text-xs text-taupe">حالة التحقق</dt>
-              <dd className="mt-1">
-                {user.email_confirmed_at ? (
-                  <span className="inline-block border border-sage/30 bg-sage/10 px-2.5 py-0.5 text-xs text-sage">
-                    بريد موثّق
-                  </span>
-                ) : (
-                  <Link
-                    href={`/auth/verify-email?email=${encodeURIComponent(user.email ?? "")}`}
-                    className="inline-block border border-ochre/40 bg-ochre/10 px-2.5 py-0.5 text-xs text-ochre underline underline-offset-4"
-                  >
-                    بانتظار التفعيل
-                  </Link>
-                )}
-              </dd>
-            </div>
           </dl>
         </section>
 
@@ -205,13 +191,19 @@ export default async function AccountPage() {
               {orders.map((order) => {
                 const statusKey = order.status ?? "pending";
                 const statusLabel = ORDER_STATUS_LABELS[statusKey] ?? statusKey;
+                const amount = Number(
+                  order.total_in_currency ?? order.total_sar ?? 0,
+                );
                 return (
                   <div
                     key={order.id}
                     className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
                   >
                     <div>
-                      <p dir="ltr" className="text-right font-mono text-sm font-medium text-umber">
+                      <p
+                        dir="ltr"
+                        className="text-right font-mono text-sm font-medium text-umber"
+                      >
                         {order.order_number || order.id.slice(0, 8)}
                       </p>
                       <p className="mt-0.5 text-xs text-taupe">
@@ -223,7 +215,7 @@ export default async function AccountPage() {
                         {statusLabel}
                       </span>
                       <span dir="ltr" className="text-sm font-medium text-olive">
-                        {order.total_amount ?? "—"} {order.currency_code ?? "SAR"}
+                        {amount.toFixed(2)} {order.currency_code ?? "SAR"}
                       </span>
                     </div>
                   </div>

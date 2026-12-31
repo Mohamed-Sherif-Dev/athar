@@ -14,17 +14,16 @@ const TrackOrderInputSchema = z.object({
 
 export interface TrackedOrderItem {
   readonly id: string;
-  readonly product_name?: string | null;
-  readonly variant_label?: string | null;
-  readonly quantity?: number | null;
-  readonly unit_price?: number | string | null;
+  readonly product_name_ar_snapshot: string;
+  readonly variant_label_ar_snapshot: string | null;
+  readonly quantity: number;
+  readonly unit_price_sar: number;
 }
 
 export interface TrackedOrderResult {
   readonly order_number: string;
   readonly status: string;
-  readonly payment_status: string | null;
-  readonly total_amount: number | string | null;
+  readonly total_in_currency: number;
   readonly currency_code: string;
   readonly created_at: string | null;
   readonly items: readonly TrackedOrderItem[];
@@ -73,13 +72,21 @@ export async function trackOrderAction(input: {
     const { data: orderData, error: orderError } = await supabase
       .from("orders")
       .select(
-        "id, order_number, customer_email, status, payment_status, total_amount, currency_code, created_at",
+        "id, order_number, customer_email, status, total_in_currency, total_sar, currency_code, created_at",
       )
       .ilike("order_number", orderNumber)
       .limit(1)
       .maybeSingle();
 
-    if (orderError || !orderData) {
+    if (orderError) {
+      console.error("[track-order] orders query failed:", orderError.message);
+      return {
+        ok: false,
+        error: "حدث خطأ أثناء البحث عن الطلب. يرجى المحاولة لاحقاً.",
+      };
+    }
+
+    if (!orderData) {
       return {
         ok: false,
         error: "لم نتمكن من العثور على طلب مطابق لرقم الطلب والبريد الإلكتروني.",
@@ -98,30 +105,46 @@ export async function trackOrderAction(input: {
       };
     }
 
-    const { data: itemsData } = await supabase
+    const { data: itemsData, error: itemsError } = await supabase
       .from("order_items")
-      .select("id, product_name, variant_label, quantity, unit_price")
+      .select(
+        "id, product_name_ar_snapshot, variant_label_ar_snapshot, quantity, unit_price_sar",
+      )
       .eq("order_id", orderData.id);
+
+    if (itemsError) {
+      console.error("[track-order] order_items query failed:", itemsError.message);
+    }
+
+    const items: TrackedOrderItem[] = (itemsData ?? []).map((item) => ({
+      id: String(item.id),
+      product_name_ar_snapshot: String(item.product_name_ar_snapshot ?? "منتج"),
+      variant_label_ar_snapshot:
+        typeof item.variant_label_ar_snapshot === "string"
+          ? item.variant_label_ar_snapshot
+          : null,
+      quantity: Number(item.quantity ?? 1),
+      unit_price_sar: Number(item.unit_price_sar ?? 0),
+    }));
 
     return {
       ok: true,
       order: {
         order_number: String(orderData.order_number ?? orderNumber),
         status: String(orderData.status ?? "pending"),
-        payment_status:
-          typeof orderData.payment_status === "string"
-            ? orderData.payment_status
-            : null,
-        total_amount: orderData.total_amount ?? null,
+        total_in_currency: Number(
+          orderData.total_in_currency ?? orderData.total_sar ?? 0,
+        ),
         currency_code: String(orderData.currency_code ?? "SAR"),
         created_at:
           typeof orderData.created_at === "string"
             ? orderData.created_at
             : null,
-        items: (itemsData ?? []) as TrackedOrderItem[],
+        items,
       },
     };
-  } catch {
+  } catch (err) {
+    console.error("[track-order] unexpected error:", err);
     return {
       ok: false,
       error: "حدث خطأ أثناء البحث عن الطلب. يرجى المحاولة لاحقاً.",

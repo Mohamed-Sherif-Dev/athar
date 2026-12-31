@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { CartProvider } from "@/components/cart/CartProvider";
-import { SiteFooter } from "@/components/layout/SiteFooter";
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { StorefrontChrome } from "@/components/layout/StorefrontChrome";
 import { fontVariables } from "@/lib/fonts";
 import "./globals.css";
 
@@ -23,9 +22,9 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html lang="ar" dir="rtl" className={fontVariables}>
       <body className="flex min-h-screen flex-col bg-sand text-umber antialiased">
         <CartProvider>
-          <SiteHeader />
-          <div className="flex-1">{children}</div>
-          <SiteFooter />
+          <StorefrontChrome>
+            <div className="flex-1">{children}</div>
+          </StorefrontChrome>
         </CartProvider>
       </body>
     </html>

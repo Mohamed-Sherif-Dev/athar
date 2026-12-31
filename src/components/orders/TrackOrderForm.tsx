@@ -16,13 +16,6 @@ const ORDER_STATUS_LABELS: Record<string, string> = {
   cancelled: "ملغي",
 };
 
-const PAYMENT_STATUS_LABELS: Record<string, string> = {
-  pending: "بانتظار تأكيد الدفع",
-  paid: "مدفوع",
-  failed: "فشل الدفع",
-  refunded: "مسترد",
-};
-
 function formatDate(isoDate: string | null): string {
   if (!isoDate) return "—";
   const parsed = new Date(isoDate);
@@ -78,7 +71,7 @@ export function TrackOrderForm() {
             required
             value={orderNumber}
             onChange={(e) => setOrderNumber(e.target.value)}
-            placeholder="ATH-2026-0001"
+            placeholder="ATH-123456-789"
             className="w-full border border-hairline bg-sand px-3.5 py-2.5 text-left font-mono text-sm text-umber placeholder:text-taupe-light focus:border-olive focus:outline-none"
           />
         </div>
@@ -136,24 +129,15 @@ export function TrackOrderForm() {
             </span>
           </div>
 
-          <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-3">
+          <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
             <div>
               <dt className="text-xs text-taupe">تاريخ الطلب</dt>
               <dd className="mt-0.5 text-umber">{formatDate(order.created_at)}</dd>
             </div>
             <div>
-              <dt className="text-xs text-taupe">حالة الدفع</dt>
-              <dd className="mt-0.5 text-umber">
-                {order.payment_status
-                  ? (PAYMENT_STATUS_LABELS[order.payment_status] ??
-                    order.payment_status)
-                  : "بانتظار تأكيد الدفع"}
-              </dd>
-            </div>
-            <div>
               <dt className="text-xs text-taupe">الإجمالي</dt>
               <dd dir="ltr" className="mt-0.5 text-right font-semibold text-olive">
-                {order.total_amount ?? "—"} {order.currency_code}
+                {order.total_in_currency.toFixed(2)} {order.currency_code}
               </dd>
             </div>
           </dl>
@@ -171,15 +155,17 @@ export function TrackOrderForm() {
                   >
                     <div>
                       <p className="text-umber">
-                        {item.product_name || "منتج"}
+                        {item.product_name_ar_snapshot}
                       </p>
                       <p className="text-xs text-taupe">
-                        {item.variant_label ? `${item.variant_label} · ` : ""}
-                        الكمية: {item.quantity ?? 1}
+                        {item.variant_label_ar_snapshot
+                          ? `${item.variant_label_ar_snapshot} · `
+                          : ""}
+                        الكمية: {item.quantity}
                       </p>
                     </div>
                     <span dir="ltr" className="text-xs font-medium text-umber">
-                      {item.unit_price ?? "—"} {order.currency_code}
+                      {item.unit_price_sar.toFixed(2)} SAR
                     </span>
                   </li>
                 ))}

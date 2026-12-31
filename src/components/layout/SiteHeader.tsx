@@ -1,11 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Menu, PackageSearch, Search, ShoppingBag, User, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  LogOut,
+  Menu,
+  PackageSearch,
+  Search,
+  ShoppingBag,
+  User,
+  UserCheck,
+  X,
+} from "lucide-react";
 import { AtharWordmark } from "@/components/brand/AtharWordmark";
 import { useCart } from "@/components/cart/CartProvider";
 import { cn } from "@/lib/cn";
+import { createClient } from "@/lib/supabase/client";
 
 interface NavItem {
   readonly href: string;
@@ -21,8 +32,43 @@ const NAV_ITEMS: readonly NavItem[] = [
 ];
 
 export function SiteHeader() {
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const { totalItems, isHydrated } = useCart();
+
+  useEffect(() => {
+    const supabase = createClient();
+    let mounted = true;
+
+    supabase.auth.getUser().then(({ data }) => {
+      if (mounted) {
+        setIsLoggedIn(Boolean(data.user));
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (mounted) {
+        setIsLoggedIn(Boolean(session?.user));
+      }
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  async function handleSignOut() {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    setMobileOpen(false);
+    setIsLoggedIn(false);
+    router.push("/");
+    router.refresh();
+  }
 
   return (
     <header className="sticky top-0 z-40 border-b border-hairline bg-sand/92 backdrop-blur-sm">
@@ -84,13 +130,39 @@ export function SiteHeader() {
           >
             <PackageSearch className="h-[18px] w-[18px]" strokeWidth={1.5} />
           </Link>
-          <Link
-            href="/account"
-            aria-label="حسابي"
-            className="hidden h-10 w-10 items-center justify-center text-olive transition-colors hover:text-amber sm:inline-flex"
-          >
-            <User className="h-[18px] w-[18px]" strokeWidth={1.5} />
-          </Link>
+
+          {isLoggedIn ? (
+            <>
+              <Link
+                href="/account"
+                aria-label="حسابي (مسجّل الدخول)"
+                title="حسابي"
+                className="relative hidden h-10 w-10 items-center justify-center text-sage transition-colors hover:text-amber sm:inline-flex"
+              >
+                <UserCheck className="h-[18px] w-[18px]" strokeWidth={1.6} />
+                <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-sage ring-2 ring-sand" />
+              </Link>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                aria-label="تسجيل الخروج"
+                title="تسجيل الخروج"
+                className="hidden h-10 w-10 cursor-pointer items-center justify-center text-olive transition-colors hover:text-clay sm:inline-flex"
+              >
+                <LogOut className="h-[18px] w-[18px]" strokeWidth={1.5} />
+              </button>
+            </>
+          ) : (
+            <Link
+              href="/auth/login"
+              aria-label="تسجيل الدخول"
+              title="تسجيل الدخول"
+              className="hidden h-10 w-10 items-center justify-center text-olive transition-colors hover:text-amber sm:inline-flex"
+            >
+              <User className="h-[18px] w-[18px]" strokeWidth={1.5} />
+            </Link>
+          )}
+
           <Link
             href="/bag"
             aria-label="حقيبة التسوق"
@@ -114,7 +186,7 @@ export function SiteHeader() {
         className={cn(
           "overflow-hidden border-t border-hairline bg-linen transition-all duration-200 lg:hidden",
           mobileOpen
-            ? "max-h-[32rem] opacity-100"
+            ? "max-h-[36rem] opacity-100"
             : "max-h-0 border-t-0 opacity-0",
         )}
       >
@@ -139,13 +211,32 @@ export function SiteHeader() {
           >
             تتبع الطلب
           </Link>
-          <Link
-            href="/account"
-            onClick={() => setMobileOpen(false)}
-            className="py-3.5 text-sm font-medium text-umber transition-colors hover:text-amber"
-          >
-            حسابي
-          </Link>
+          {isLoggedIn ? (
+            <>
+              <Link
+                href="/account"
+                onClick={() => setMobileOpen(false)}
+                className="py-3.5 text-sm font-medium text-sage transition-colors hover:text-amber"
+              >
+                حسابي (مسجّل الدخول)
+              </Link>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="cursor-pointer py-3.5 text-right text-sm font-medium text-clay transition-colors hover:opacity-80"
+              >
+                تسجيل الخروج
+              </button>
+            </>
+          ) : (
+            <Link
+              href="/auth/login"
+              onClick={() => setMobileOpen(false)}
+              className="py-3.5 text-sm font-medium text-umber transition-colors hover:text-amber"
+            >
+              تسجيل الدخول
+            </Link>
+          )}
           <Link
             href="/bag"
             onClick={() => setMobileOpen(false)}
